@@ -1,0 +1,70 @@
+// ตรวจสอบว่ามีเอกสารเปิดอยู่หรือไม่
+if (app.documents.length === 0) {
+    alert("กรุณาเปิดไฟล์ Photoshop ก่อนรันสคริปต์.");
+} else {
+    // 1. สร้างหน้าต่าง UI
+    var dialog = new Window("dialog", "ตั้งค่ารันเบอร์ตามรายการ");
+    dialog.orientation = "column";
+
+    // เพิ่มช่องกรอกรายการตัวเลขที่ต้องการรัน
+    dialog.add("statictext", undefined, "รายการตัวเลขที่ต้องการรัน (คั่นด้วยคอมม่า, เช่น 36, 88, 99, 101):");
+    var listInput = dialog.add("edittext", [0, 0, 300, 30], "36, 88, 99, 101, 6"); 
+    
+    // เพิ่มปุ่ม OK และ Cancel
+    var buttonGroup = dialog.add("group");
+    buttonGroup.add("button", undefined, "ตกลง", {name: "ok"});
+    buttonGroup.add("button", undefined, "ยกเลิก", {name: "cancel"});
+
+    // 2. แสดงหน้าต่างและรอรับการตอบสนอง
+    if (dialog.show() === 1) { 
+        // รับค่าจาก UI
+        var rawList = listInput.text;
+        
+        // แปลงสตริงรายการตัวเลขให้เป็น Array (โดยแบ่งด้วยคอมม่า)
+        var numberArray = rawList.split(",");
+        
+        // 3. Logic การรันเบอร์อัตโนมัติ
+        var doc = app.activeDocument;
+        var textLayerName = "รันเบอร์"; // <--- **กรุณาเปลี่ยนชื่อเลเยอร์ข้อความของคุณให้ตรงกับชื่อนี้**
+        var outputFolder = Folder.selectDialog("เลือกโฟลเดอร์สำหรับบันทึกไฟล์");
+
+        if (outputFolder) {
+            try {
+                var textLayer = doc.layers.getByName(textLayerName);
+                
+                // --- ตั้งค่าการเซฟเป็น TIFF พร้อมบีบอัดแบบ JPEG ---
+                var tiffSaveOptions = new TiffSaveOptions();
+                tiffSaveOptions.imageCompression = TIFFEncoding.JPEG; 
+                tiffSaveOptions.jpegQuality = 10; 
+                tiffSaveOptions.layers = false; 
+                tiffSaveOptions.embedColorProfile = true;
+                // ------------------------------------------
+
+                // 🌟 โค้ดส่วนสำคัญ: การวนลูปตามรายการที่กำหนดเอง 🌟
+                for (var i = 0; i < numberArray.length; i++) {
+                    
+                    // นำตัวเลขออกจาก Array และตัดช่องว่างออก
+                    var currentNumber = numberArray[i].replace(/\s/g, ''); 
+                    
+                    if (currentNumber) { // ตรวจสอบว่าไม่ใช่ค่าว่าง
+                        
+                        // ตั้งค่าข้อความในเลเยอร์
+                        textLayer.textItem.contents = currentNumber;
+
+                        // กำหนดชื่อไฟล์เป็น .tif
+                        var tifExtensionFileName = "Output_" + currentNumber + ".tif";
+                        var tifFile = new File(outputFolder + "/" + tifExtensionFileName);
+
+                        // สั่งเซฟไฟล์
+                        doc.saveAs(tifFile, tiffSaveOptions, true, Extension.LOWERCASE);
+                    }
+                }
+                
+                alert("การรันเบอร์ตามรายการเสร็จสมบูรณ์! ไฟล์ถูกเซฟเป็น .TIF (บีบอัดแบบ JPG)");
+
+            } catch (e) {
+                alert("เกิดข้อผิดพลาดในการทำงาน: ตรวจสอบชื่อเลเยอร์ (" + textLayerName + ") หรือ ข้อผิดพลาดอื่นๆ: " + e.message);
+            }
+        }
+    }
+}
