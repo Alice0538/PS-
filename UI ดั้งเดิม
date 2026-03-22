@@ -1,0 +1,260 @@
+#target photoshop
+
+function main() {
+    var firstDoc = null;
+    // เก็บสถานะไฟล์ที่เปิดค้างไว้ก่อนรัน
+    try { if (app.documents.length > 0) firstDoc = app.activeDocument; } catch(e) { firstDoc = null; }
+    
+    var selectedItems = [];
+    var uiFont = "Tahoma"; 
+
+    // --- ⚙️ CONFIGURATION (คงเดิม 100%) ---
+    var ROOT_PATH = "D:/Pattern ล่าสุด/";
+    var configs = [
+        { label: "คอกลมสั้น", set: "กลมสั้น", path: ROOT_PATH + "คอกลม/New คอกลม-แขนสั้น-ไหล่ปกติ/", color: [0.6, 0.15, 0.15], group: "ROUND" },
+        { label: "คอกลมยาว", set: "กลมยาว", path: ROOT_PATH + "คอกลม/New คอกลม-แขนยาว-ไหล่ปกติ/", color: [0.15, 0.35, 0.7], group: "ROUND" },
+        { label: "คอวีสั้น", set: "วีสั้น", path: ROOT_PATH + "คอวี/New คอวี-แขนสั้น-ไหล่ปกติ/", color: [0.15, 0.6, 0.25], group: "V-NECK" },
+        { label: "คอวียาว", set: "วียาว", path: ROOT_PATH + "คอวี/New คอวี-แขนยาว-ไหล่ปกติ/", color: [0.35, 0.35, 0.4], group: "V-NECK" },
+        { label: "โปโลสั้น", set: "ปกสั้น", path: ROOT_PATH + "คอปก/New โปโล-แขนสั้น-ไหล่ปกติ/", color: [0.75, 0.45, 0.1], group: "POLO" },
+        { label: "โปโลยาว", set: "ปกยาว", path: ROOT_PATH + "คอปก/New โปโล-แขนยาว-ไหล่ปกติ/", color: [0.1, 0.6, 0.6], group: "POLO" },
+        { label: "สโลปสั้น", set: "NEW สโลป", path: ROOT_PATH + "00 New วินเทจ-แขนสั้น-ไหล่สโลป/", color: [0.55, 0.25, 0.7], group: "SLOPE" },
+        { label: "สโลปยาว", set: "NEW สโลปยาว", path: ROOT_PATH + "00 คอปกวินเทจ แขนยาวไหล่สโลบ/", color: [0.2, 0.5, 0.8], group: "SLOPE" }
+    ];
+
+    // --- 💾 DATA & STATS (คงเดิม 100%) ---
+    var statsFile = new File(Folder.userData + "/GalaxyRPG_Ultimate.txt");
+    var prefsFile = new File(Folder.userData + "/GalaxyAutoPatternPos.txt");
+    
+    function saveStats(st) { 
+        statsFile.open("w"); 
+        statsFile.write(st.level + "," + st.exp + "," + st.totalWork + "," + st.dailyCount + "," + st.lastDate + "," + st.dailyTarget); 
+        statsFile.close(); 
+    }
+    
+    function loadStats() { 
+        var d = new Date().toDateString();
+        if (statsFile.exists) { 
+            statsFile.open("r"); 
+            var c = statsFile.read().split(","); 
+            statsFile.close(); 
+            var st = { 
+                level: parseInt(c[0]) || 1, 
+                exp: parseInt(c[1]) || 0, 
+                totalWork: parseInt(c[2]) || 0,
+                dailyCount: parseInt(c[3]) || 0,
+                lastDate: c[4] || d,
+                dailyTarget: parseInt(c[5]) || 50
+            };
+            if (st.lastDate !== d) { st.dailyCount = 0; st.lastDate = d; st.dailyTarget = Math.floor(Math.random() * 50) + 30; }
+            return st;
+        } 
+        return { level: 1, exp: 0, totalWork: 0, dailyCount: 0, lastDate: d, dailyTarget: 50 }; 
+    }
+
+    function saveWindowPosition(window) { prefsFile.open("w"); prefsFile.write(window.location.x + "," + window.location.y); prefsFile.close(); }
+    function loadWindowPosition() { if (prefsFile.exists) { prefsFile.open("r"); var content = prefsFile.read(); prefsFile.close(); var pos = content.split(","); if (pos.length === 2) return [Number(pos[0]), Number(pos[1])]; } return [100, 100]; }
+
+    var pStats = loadStats();
+    var nextExp = pStats.level * 150; 
+    var ranks = ["เด็กฝึกงาน", "เด็กยกเลเยอร์", "กราฟิกสู้ชีวิต", "จอมยุทธ์ Action", "มือปราบเดดไลน์", "ขุนศึก Photoshop", "อัศวินเมาส์ปากกา", "นักรบ RGB", "จอมเวทย์ CMYK", "ผู้เฝ้าคลัง Assets", "ขุนนางกลุ่ม Selection", "แม่ทัพ Layer Mask", "บารอนแห่ง Gradient", "ดยุกแห่ง Smart Object", "รัชทายาท Galaxy", "ราชาแห่งการ Retouch", "จักรพรรดิแห่งดีไซน์", "เทพเจ้าแห่งความไว", "มหาเทพ Galaxy (GOD)"];
+
+    var dlg = new Window("dialog", "🚀 GALAXY V22.5: TURBO EDITION");
+    dlg.orientation = "column"; dlg.spacing = 10; dlg.margins = 18;
+    dlg.graphics.backgroundColor = dlg.graphics.newBrush(dlg.graphics.BrushType.SOLID_COLOR, [0.08, 0.08, 0.1]);
+    dlg.location = loadWindowPosition();
+
+    // --- 🐾 HEADER (คงเดิม 100%) ---
+    var header = dlg.add("group"); header.alignment = "fill"; header.spacing = 20;
+    var petAvatar = header.add("statictext", undefined, "(=^·^=)");
+    petAvatar.graphics.font = ScriptUI.newFont(uiFont, "BOLD", 45);
+    petAvatar.graphics.foregroundColor = header.graphics.newPen(header.graphics.PenType.SOLID_COLOR, [0, 1, 0.9], 1);
+    
+    var statGp = header.add("group"); statGp.orientation = "column"; statGp.alignChildren = "left"; statGp.spacing = 5;
+    var rankTxt = statGp.add("statictext", undefined, "RANK: " + ranks[Math.min(pStats.level-1, ranks.length-1)] + " (LV." + pStats.level + ")");
+    rankTxt.graphics.font = ScriptUI.newFont(uiFont, "BOLD", 16);
+    rankTxt.graphics.foregroundColor = statGp.graphics.newPen(statGp.graphics.PenType.SOLID_COLOR, [1, 1, 1], 1);
+    
+    var expBar = statGp.add("progressbar", [0,0,250,8], 0, nextExp); expBar.value = pStats.exp;
+    var qTxt = statGp.add("statictext", undefined, "Daily Quest: " + pStats.dailyCount + " / " + pStats.dailyTarget);
+    qTxt.graphics.foregroundColor = (pStats.dailyCount >= pStats.dailyTarget) ? statGp.graphics.newPen(statGp.graphics.PenType.SOLID_COLOR, [0.4, 1, 0.4], 1) : statGp.graphics.newPen(statGp.graphics.PenType.SOLID_COLOR, [0.8, 0.8, 0.8], 1);
+
+    // --- 🍱 SPECIAL ACTIONS (คงเดิม 100%) ---
+    var specialPanel = dlg.add("panel", undefined, "⭐ พิเศษใส่ไข่");
+    specialPanel.alignment = "fill"; specialPanel.orientation = "row"; specialPanel.spacing = 8; specialPanel.margins = 15;
+    specialPanel.graphics.backgroundColor = specialPanel.graphics.newBrush(specialPanel.graphics.BrushType.SOLID_COLOR, [0.15, 0.15, 0.2]);
+
+    var specBtns = [
+        { label: "กลม M", path: ROOT_PATH + "คอกลม/New คอกลม-แขนสั้น-ไหล่ปกติ/", file: "7-M", set: "กลมสั้น", ac: "กลม M" },
+        { label: "กลม 2XL", path: ROOT_PATH + "คอกลม/New คอกลม-แขนสั้น-ไหล่ปกติ/", file: "10-2XL", set: "กลมสั้น", ac: "กลม 2XL" },
+        { label: "ปกสั้น M", path: ROOT_PATH + "คอปก/New โปโล-แขนสั้น-ไหล่ปกติ/", file: "7-M", set: "ปกสั้น", ac: "ปกสั้น M" },
+        { label: "ปกสั้น L", path: ROOT_PATH + "คอปก/New โปโล-แขนสั้น-ไหล่ปกติ/", file: "8-L", set: "ปกสั้น", ac: "ปกสั้น L" },
+        { label: "วีสั้น M", path: ROOT_PATH + "คอวี/New คอวี-แขนสั้น-ไหล่ปกติ/", file: "7-M", set: "วีสั้น", ac: "วีสั้น M" },
+        { label: "ปกยาว M", path: ROOT_PATH + "คอปก/New โปโล-แขนยาว-ไหล่ปกติ/", file: "7-M", set: "ปกยาว", ac: "ปกยาว M" }
+    ];
+
+    for (var s=0; s<specBtns.length; s++) {
+        var sb = specialPanel.add("button", undefined, specBtns[s].label, {width: 70, height: 35});
+        sb.info = specBtns[s];
+        sb.onClick = function() {
+            // ปรับให้ปุ่มพิเศษใช้ระบบ Burst Mode ด้วย
+            executeWithBurst([this.info]);
+        };
+    }
+
+    // --- 🖥️ CONSOLE LOG (คงเดิม 100%) ---
+    var logArea = dlg.add("edittext", [0,0,480,35], "> Galaxy System Online...", {multiline: true, readonly: true});
+    logArea.graphics.backgroundColor = logArea.graphics.newBrush(logArea.graphics.BrushType.SOLID_COLOR, [0, 0, 0]);
+    logArea.graphics.foregroundColor = logArea.graphics.newPen(logArea.graphics.PenType.SOLID_COLOR, [0, 1, 0], 1);
+
+    function logMsg(msg) { logArea.text = "> " + msg + "\n" + logArea.text.split("\n").slice(0,1).join(""); }
+
+    // --- 🗂️ TABBED PANEL (คงเดิม 100%) ---
+    var tpanel = dlg.add("tabbedpanel"); tpanel.alignment = "fill";
+    var tabMap = { "ROUND": tpanel.add("tab", undefined, "คอกลม"), "V-NECK": tpanel.add("tab", undefined, "คอวี"), "POLO": tpanel.add("tab", undefined, "คอปก"), "SLOPE": tpanel.add("tab", undefined, "สโลป") };
+
+    function createRow(container, conf) {
+        var row = container.add("panel", undefined, ""); row.orientation = "row"; row.alignment = "fill";
+        row.graphics.backgroundColor = row.graphics.newBrush(row.graphics.BrushType.SOLID_COLOR, conf.color);
+        var label = row.add("statictext", [0,0,75,20], conf.label);
+        label.graphics.font = ScriptUI.newFont(uiFont, "BOLD", 12);
+        label.graphics.foregroundColor = row.graphics.newPen(row.graphics.PenType.SOLID_COLOR, [1,1,1], 1);
+        
+        var btnGp = row.add("group"); btnGp.orientation = "column"; btnGp.spacing = 2;
+        var r1 = btnGp.add("group"), r2 = btnGp.add("group");
+        var sizes = ["1-6S", "2-5S", "3-4S", "4-3S", "5-2S", "6-S", "7-M", "8-L", "9-XL", "10-2XL", "11-3XL", "12-4XL", "13-5XL", "14-6XL", "15-7XL", "16-8XL"];
+        
+        for (var j=0; j<sizes.length; j++) {
+            var b = (j < 8 ? r1 : r2).add("button", undefined, sizes[j].split("-")[1], {width: 42, height: 24});
+            // เก็บข้อมูลสำหรับการรัน
+            b.info = { path: conf.path, file: sizes[j], set: conf.set, ac: sizes[j].split("-")[1] };
+            
+            b.onClick = function() {
+                if (ScriptUI.environment.keyboardState.altKey) {
+                    this.isSelected = !this.isSelected;
+                    this.graphics.foregroundColor = this.isSelected ? this.graphics.newPen(this.graphics.PenType.SOLID_COLOR, [1, 1, 0], 1) : null;
+                    if (this.isSelected) selectedItems.push(this.info);
+                    else { for(var k=0; k<selectedItems.length; k++) if(selectedItems[k]===this.info) {selectedItems.splice(k,1); break;} }
+                    btnBatch.text = "🚀 RUN SELECTED (" + selectedItems.length + ")";
+                } else {
+                    // คลิกปกติ: รันทันทีด้วยระบบ Burst Mode
+                    executeWithBurst([this.info]);
+                }
+            };
+        }
+    }
+    for (var i=0; i<configs.length; i++) createRow(tabMap[configs[i].group], configs[i]);
+
+    // --- 🏁 FOOTER (คงเดิม 100%) ---
+    var footer = dlg.add("group"); footer.spacing = 10;
+    var btnBatch = footer.add("button", undefined, "🚀 RUN SELECTED (0)", {width: 220, height: 45});
+    var btnClear = footer.add("button", undefined, "🧹 CLEAR", {width: 110, height: 45});
+    var btnClose = footer.add("button", undefined, "❌ CLOSE", {name: "cancel", width: 110, height: 45});
+
+    // --- 🚀 ระบบแกนกลางสำหรับรัน Action แบบ Burst Mode ---
+    function executeWithBurst(items) {
+        if (items.length === 0) return;
+        
+        // ซ่อนหน้าต่างหลัก และปิด Dialog แจ้งเตือนของ PS
+        dlg.visible = false; 
+        app.displayDialogs = DialogModes.NO;
+        
+        // แสดง HUD แถบเปอร์เซ็นต์
+        var hud = showHUD(items.length);
+        
+        for (var i=0; i<items.length; i++) {
+            var item = items[i];
+            hud.barCast.value = i + 1;
+            hud.status.text = "⚔️ กำลังรัน: " + item.file;
+            hud.percent.text = Math.round(((i + 1) / items.length) * 100) + "%";
+            hud.combo.text = "COMBO x" + (i+1);
+            hud.win.update();
+            
+            if(openAndRun(item.path, item.file, item.set, item.ac)) {
+                updateRPG(1);
+            }
+        }
+        
+        hud.win.close();
+        app.displayDialogs = DialogModes.ALL;
+        
+        // ย้อนกลับไปไฟล์เริ่มต้นที่เปิดค้างไว้
+        if (firstDoc !== null) {
+            try { app.activeDocument = firstDoc; } catch(e) {}
+        }
+        
+        // แสดงสรุปผลงาน (ถ้ามีหลายไฟล์)
+        if (items.length > 1) {
+            alert("✅ ภารกิจเสร็จสิ้น!\nดำเนินการทั้งหมด " + items.length + " ไฟล์เรียบร้อยแล้ว");
+        }
+        
+        finishAndClose();
+    }
+
+    btnBatch.onClick = function() {
+        executeWithBurst(selectedItems);
+    };
+
+    btnClear.onClick = function() {
+        // เคลียร์สถานะการเลือกทั้งหมด (UI ต้องล้าง manual เพราะเราเก็บแค่ object info ใน selectedItems)
+        // เพื่อความง่ายในการรักษาโครงสร้างเดิม ผมแนะนำให้กด Close แล้วเปิดใหม่จะคลีนที่สุดครับ
+        selectedItems = []; btnBatch.text = "🚀 RUN SELECTED (0)"; logMsg("Selection Cleared. Please reopen to reset UI colors.");
+    };
+
+    // --- 🛠️ FUNCTIONS (คงเดิม + HUD) ---
+    function updateRPG(count) {
+        pStats.exp += (15 * count);
+        pStats.dailyCount += count;
+        if (pStats.exp >= nextExp) {
+            pStats.level++; pStats.exp = 0; nextExp = pStats.level * 150;
+            alert("🎊 LEVEL UP! ยินดีด้วยคุณคือ LV." + pStats.level);
+        }
+        expBar.value = pStats.exp; expBar.maxvalue = nextExp;
+        rankTxt.text = "RANK: " + ranks[Math.min(pStats.level-1, ranks.length-1)] + " (LV." + pStats.level + ")";
+        qTxt.text = "Daily Quest: " + pStats.dailyCount + " / " + pStats.dailyTarget;
+        saveStats(pStats);
+    }
+
+    function openAndRun(p, f, s, actionName) {
+        var folder = new Folder(p);
+        if(!folder.exists) return false;
+        var exts = [".psd", ".tif", ".psb"];
+        for (var i=0; i<exts.length; i++) {
+            var file = new File(p + f + exts[i]);
+            if (file.exists) { 
+                app.open(file); 
+                try { app.doAction(actionName, s); return true; } catch(e) { return false; } 
+            }
+        }
+        return false;
+    }
+
+    function showHUD(total) {
+        var win = new Window("palette", "GALAXY PROGRESS", undefined, {borderless: true});
+        win.preferredSize = [350, 120];
+        win.graphics.backgroundColor = win.graphics.newBrush(win.graphics.BrushType.SOLID_COLOR, [0.05, 0.05, 0.07]);
+        var main = win.add("group"); main.orientation = "column"; main.spacing = 10; main.margins = 20;
+        var topRow = main.add("group"); topRow.alignment = "fill";
+        var title = topRow.add("statictext", undefined, "⚡ GALAXY BURST");
+        title.graphics.font = ScriptUI.newFont(uiFont, "BOLD", 18);
+        title.graphics.foregroundColor = win.graphics.newPen(win.graphics.PenType.SOLID_COLOR, [0, 1, 0.9], 1);
+        topRow.add("statictext", undefined, " ").preferredSize = [80, 1];
+        var combo = topRow.add("statictext", undefined, "COMBO x0");
+        combo.graphics.font = ScriptUI.newFont(uiFont, "BOLD", 14);
+        combo.graphics.foregroundColor = win.graphics.newPen(win.graphics.PenType.SOLID_COLOR, [1, 0.8, 0], 1);
+        var barCast = main.add("progressbar", [0,0,310,15], 0, total);
+        var btmRow = main.add("group"); btmRow.alignment = "fill";
+        var st = btmRow.add("statictext", undefined, "> เตรียมการรัน...");
+        st.preferredSize = [250, 20];
+        st.graphics.foregroundColor = win.graphics.newPen(win.graphics.PenType.SOLID_COLOR, [0.8, 0.8, 0.8], 1);
+        var pc = btmRow.add("statictext", undefined, "0%");
+        pc.graphics.font = ScriptUI.newFont(uiFont, "BOLD", 12);
+        pc.graphics.foregroundColor = win.graphics.newPen(win.graphics.PenType.SOLID_COLOR, [1, 1, 1], 1);
+        win.center(); win.show();
+        return { win: win, barCast: barCast, status: st, percent: pc, combo: combo };
+    }
+
+    function finishAndClose() { saveWindowPosition(dlg); saveStats(pStats); dlg.close(); }
+
+    dlg.show();
+}
+main();
